@@ -70,20 +70,19 @@ export default function TourCard({
             {tour.summary}
           </p>
 
-          {/* gap keeps the dates off "View Details" on narrow cards; each date
-              stays on one line ("Jun 14" never splits) and the link never wraps. */}
+          {/* gap keeps the dates off "View Details" on narrow cards; the dates
+              stack one above the other next to "Departs", and the link never wraps. */}
           <div className="mt-auto flex items-center justify-between gap-4 border-t border-[var(--color-border-hairline-faint)] pt-4">
             <div className="min-w-0 text-xs font-semibold leading-5 text-[var(--color-slate)]">
               {nextDepartures.length > 0 ? (
-                <>
-                  Departs{" "}
-                  {nextDepartures.map((departure, i) => (
-                    <span key={departure.departureId} className="whitespace-nowrap">
-                      {i > 0 && "& "}
-                      {formatDepartureDate(departure)}{" "}
-                    </span>
-                  ))}
-                </>
+                <div className="flex gap-1.5">
+                  <span>Departs</span>
+                  <span className="flex flex-col whitespace-nowrap">
+                    {nextDepartures.map((departure) => (
+                      <span key={departure.departureId}>{formatDepartureDate(departure)}</span>
+                    ))}
+                  </span>
+                </div>
               ) : (
                 "Flexible dates"
               )}
