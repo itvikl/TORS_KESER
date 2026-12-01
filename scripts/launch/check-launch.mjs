@@ -29,7 +29,7 @@ const PROD_ORIGIN = "https://keshertours.com";
 const HOST = new URL(BASE).host;
 const AUDIT_CSV = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../docs/gsc-redirect-audit.csv");
 // Search Console ownership tokens (app/layout.tsx) — losing them at launch unverifies the existing properties.
-const GSC_TOKENS = ["TdFynJjeRCDciTnwEqD3BqcV90AxzX0WY062w7XMlkI", "n-i_0Ps3Ho88FTKXVUln1KLIE3U0T_ymJVR51bUZTio"];
+const GSC_TOKENS = ["jNVcYUnkkIYbha1RcbgVlqd4mSqwXh2FtlTe-NfcjAU"];
 
 // ---------------------------------------------------------------- reporting
 const rows = [];
