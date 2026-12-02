@@ -141,10 +141,9 @@ async function main() {
   const seen = new Set<string>();
 
   const add = (source: string, destination: string, note: string) => {
-    // Next's default trailingSlash:false config auto-redirects "/x/" -> "/x"
-    // via its own internal, higher-priority redirect *before* checking these
-    // custom ones — so a source that still has the trailing slash never
-    // matches the (already-stripped) incoming request and 404s.
+    // Stored without the trailing slash; next.config.ts registers each source
+    // both with and without it (skipTrailingSlashRedirect is on), so the
+    // slashed URL Google has indexed redirects in a single hop.
     const normalized = source.length > 1 && source.endsWith("/") ? source.slice(0, -1) : source;
     // Browsers send non-ASCII paths percent-encoded, and Next matches the
     // encoded pathname — a source with literal Hebrew characters (the

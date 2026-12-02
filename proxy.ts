@@ -19,9 +19,9 @@ import { getArchivedTourRedirectPath, getTourBySlug } from "@/lib/data/tours";
  * purpose, so browsers don't cache it and keep redirecting after the tour is
  * published again.
  */
-async function redirectArchivedTour(request: NextRequest) {
+async function redirectArchivedTour(request: NextRequest, pathname: string, hadTrailingSlash: boolean) {
   try {
-    const slug = decodeURIComponent(request.nextUrl.pathname.slice("/tours/".length));
+    const slug = decodeURIComponent(pathname.slice("/tours/".length));
     const tour = await getTourBySlug(slug);
     // No such tour (or an unpublished draft): answer with a real 404. The page's
     // own notFound() streams out under loading.tsx as 200 — a soft 404 for Google.
@@ -35,8 +35,20 @@ async function redirectArchivedTour(request: NextRequest) {
     // A failed lookup must never take a tour page down — let it render.
     console.error("Archived-tour redirect lookup failed:", err);
   }
-  return NextResponse.next();
+  return hadTrailingSlash ? redirectWithoutSlash(request, pathname) : NextResponse.next();
 }
+
+/** One permanent hop from "/x/" to "/x", query string kept. */
+function redirectWithoutSlash(request: NextRequest, pathname: string) {
+  // A plain URL, not nextUrl.clone(): NextURL remembers the request's trailing
+  // slash and puts it back when formatted, which made this redirect loop.
+  const url = new URL(request.url);
+  url.pathname = pathname;
+  return NextResponse.redirect(url, 301);
+}
+
+/** A single-segment /tours/<slug> page (not /tours/<slug>/book). */
+const isTourPage = (pathname: string) => /^\/tours\/[^/]+$/.test(pathname);
 
 /**
  * Gate for /admin/* (PRD section 9). This project targets Next.js 16,
@@ -52,8 +64,21 @@ async function redirectArchivedTour(request: NextRequest) {
  * check (see the Next.js auth guide's warning against relying on proxy alone).
  */
 export default async function proxy(request: NextRequest) {
-  if (request.nextUrl.pathname.startsWith("/tours/")) {
-    return redirectArchivedTour(request);
+  // skipTrailingSlashRedirect is on (see next.config.ts), so "/x/" reaches here
+  // unchanged unless a legacy redirect already took it. Strip the slash in one
+  // hop — or, for an archived tour, go straight to where it redirects.
+  const rawPath = request.nextUrl.pathname;
+  const hadTrailingSlash = rawPath.length > 1 && rawPath.endsWith("/");
+  const pathname = hadTrailingSlash ? rawPath.replace(/\/+$/, "") || "/" : rawPath;
+
+  if (isTourPage(pathname)) {
+    return redirectArchivedTour(request, pathname, hadTrailingSlash);
+  }
+  if (hadTrailingSlash) {
+    return redirectWithoutSlash(request, pathname);
+  }
+  if (pathname !== "/admin" && !pathname.startsWith("/admin/")) {
+    return NextResponse.next();
   }
 
   if (request.nextUrl.pathname === "/admin/login") {
@@ -84,6 +109,8 @@ export default async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // "/tours/:slug" is one segment only — the /book pages are not redirected.
-  matcher: ["/admin/:path*", "/tours/:slug"],
+  // Every page path (for the trailing-slash redirect), but not build assets,
+  // the image optimizer or API routes — webhooks must never be redirected.
+  // Archived-tour and admin checks are narrowed by path inside proxy().
+  matcher: ["/((?!_next/static|_next/image|api/).*)"],
 };
