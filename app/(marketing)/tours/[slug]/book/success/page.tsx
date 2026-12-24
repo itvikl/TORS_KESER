@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Payment received", robots: { index: 
 /**
  * Booking confirmation summary, keyed off a bookingId query param. The
  * booking itself is only ever marked paid by the webhook
- * (app/api/webhooks/stripe/route.ts) — this page just reads back the
+ * (app/api/webhooks/paypal/route.ts) — this page just reads back the
  * current state to confirm it to the customer.
  */
 export default async function BookingSuccessPage({

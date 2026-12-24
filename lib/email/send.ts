@@ -82,7 +82,7 @@ export interface PaymentReceiptInput {
   providerRef?: string;
 }
 
-/** Sends a payment receipt — call only once a payment has actually been recorded (e.g. from the Stripe webhook). */
+/** Sends a payment receipt — call only once a payment has actually been recorded (e.g. from the PayPal webhook). */
 export async function sendPaymentReceiptEmail(input: PaymentReceiptInput): Promise<void> {
   const { booking } = input;
 

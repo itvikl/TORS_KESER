@@ -51,7 +51,7 @@ const nextConfig: NextConfig = {
     ];
   },
   // Baseline hardening for every response. No Content-Security-Policy yet —
-  // Stripe Elements and Firebase Auth need a carefully tested allowlist.
+  // The PayPal SDK and Firebase Auth need a carefully tested allowlist.
   async headers() {
     return [
       {

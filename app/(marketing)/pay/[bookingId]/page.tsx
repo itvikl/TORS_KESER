@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import PageHeader from "@/components/marketing/PageHeader";
 import PayBalanceButton from "@/components/marketing/PayBalanceButton";
 import { getBookingByPaymentLink } from "@/lib/actions/bookings";
-import { createBalancePaymentIntent } from "@/lib/actions/payments";
 import { formatUsd } from "@/lib/pricing";
 import type { Booking, Departure, Tour } from "@/lib/types";
 import { PhoneLink } from "@/components/marketing/SitePhone";
@@ -49,7 +48,7 @@ export default async function PayBookingPage({
   );
 }
 
-async function PaymentSummary({
+function PaymentSummary({
   bookingId,
   token,
   booking,
@@ -64,7 +63,6 @@ async function PaymentSummary({
 }) {
   const isActive = booking.status !== "cancelled" && booking.status !== "refunded";
   const canPay = isActive && booking.balanceAmount > 0;
-  const intentResult = canPay ? await createBalancePaymentIntent(bookingId, token) : null;
 
   return (
     <div className="text-center">
@@ -89,14 +87,8 @@ async function PaymentSummary({
           <p className="text-sm text-[var(--color-slate)]">This booking is no longer active.</p>
         ) : !canPay ? (
           <p className="text-sm font-semibold text-[var(--color-success)]">Paid in full — thank you!</p>
-        ) : intentResult?.ok ? (
-          <PayBalanceButton clientSecret={intentResult.clientSecret} amount={intentResult.amount} />
         ) : (
-          <p className="text-sm text-[var(--color-danger-text)]">
-            {intentResult && !intentResult.ok
-              ? intentResult.error
-              : "Couldn't start payment — please try again in a moment."}
-          </p>
+          <PayBalanceButton bookingId={bookingId} token={token} />
         )}
       </div>
 

@@ -24,7 +24,7 @@ export const ROLE_LABELS: Record<AdminRole, string> = {
 
 export const ROLE_DESCRIPTIONS: Record<AdminRole, string> = {
   developer: "Full access, including admin accounts. Can't be changed by super admins.",
-  super_admin: "Full access, including creating and deleting admin accounts.",
+  super_admin: "Full access, including admin accounts and the PayPal connection.",
   admin: "All sections, can delete content. Can't see or manage accounts.",
   staff: "All sections, can't delete anything.",
   seo_admin:
@@ -101,7 +101,10 @@ export const SEO_ADMIN_HOME = "/admin/site-content";
 /** Page-level access, checked in proxy.ts and used to filter the sidebar. */
 export function canAccessAdminPath(role: unknown, pathname: string): boolean {
   if (!isAdminRole(role)) return false;
-  if (pathname.startsWith("/admin/staff/accounts")) return canManageAccounts(role);
+  // Accounts, and which PayPal account receives customers' money.
+  if (pathname.startsWith("/admin/staff/accounts") || pathname.startsWith("/admin/settings/paypal")) {
+    return canManageAccounts(role);
+  }
   if (role === "seo_admin") {
     if (DEPARTURES_PATH.test(pathname)) return false;
     return SEO_ADMIN_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));

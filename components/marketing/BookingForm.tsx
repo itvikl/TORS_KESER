@@ -5,10 +5,10 @@ import { availableSeats, type Departure, type Occupancy, type RoomConfiguration,
 import { calculatePriceBreakdown, formatUsd, singleSupplementOf } from "@/lib/pricing";
 import { DEFAULT_ADMIN_FEE, DEFAULT_CANCELLATION_TIERS } from "@/lib/cancellationPolicy";
 import { createBooking } from "@/lib/actions/bookings";
-import { createDepositPaymentIntent } from "@/lib/actions/payments";
+import { createDepositOrder, getPayPalClientId } from "@/lib/actions/payments";
 import { uploadPassportScan } from "@/lib/actions/uploads";
 import { sanitizeName, sanitizePassport, sanitizePhone, PASSPORT_MAX_LENGTH, NAME_MAX_LENGTH, PHONE_MAX_LENGTH } from "@/lib/validation/fields";
-import DepositPaymentForm from "@/components/marketing/DepositPaymentForm";
+import PayPalPaymentForm from "@/components/marketing/PayPalPaymentForm";
 import { ONLINE_PAYMENTS_ENABLED } from "@/lib/onlinePayments";
 import { PhoneLink } from "@/components/marketing/SitePhone";
 import DepartureStatusPill from "@/components/marketing/DepartureStatusPill";
@@ -96,9 +96,8 @@ export default function BookingForm({
   const [errors, setErrors] = useState<Record<string, string[] | undefined>>({});
   const [confirmedId, setConfirmedId] = useState<string | null>(null);
   const [paymentBookingId, setPaymentBookingId] = useState<string | null>(null);
-  const [clientSecret, setClientSecret] = useState<string | null>(null);
-  const [paymentSetupError, setPaymentSetupError] = useState<string | null>(null);
-  const [paymentIntentAmount, setPaymentIntentAmount] = useState(0);
+  const [paymentSetupFailed, setPaymentSetupFailed] = useState(false);
+  const [amountDue, setAmountDue] = useState(0);
   // null = "not touched yet, follow the deposit floor as it changes with party size"; once
   // the customer drags the slider we stick to their chosen number (clamped into range below).
   const [customPaymentAmount, setCustomPaymentAmount] = useState<number | null>(null);
@@ -142,7 +141,7 @@ export default function BookingForm({
   async function handleSubmit() {
     setSubmitting(true);
     setErrors({});
-    setPaymentSetupError(null);
+    setPaymentSetupFailed(false);
 
     const result = await createBooking({
       departureId,
@@ -172,16 +171,15 @@ export default function BookingForm({
     }
 
     if (contactPreference === "pay_online" && result.initialPaymentAmount > 0) {
-      const intentResult = await createDepositPaymentIntent(result.bookingId);
+      const clientId = await getPayPalClientId();
       setSubmitting(false);
-      if (!intentResult.ok) {
-        setPaymentSetupError(intentResult.error);
+      if (!clientId) {
+        setPaymentSetupFailed(true);
         setConfirmedId(result.bookingId);
         return;
       }
       setPaymentBookingId(result.bookingId);
-      setClientSecret(intentResult.clientSecret);
-      setPaymentIntentAmount(intentResult.amount);
+      setAmountDue(result.initialPaymentAmount);
       return;
     }
 
@@ -194,22 +192,21 @@ export default function BookingForm({
       <Confirmation
         copy={copy}
         contactPreference={contactPreference}
-        paymentSetupFailed={!!paymentSetupError}
+        paymentSetupFailed={paymentSetupFailed}
       />
     );
   }
 
-  if (clientSecret && paymentBookingId) {
+  if (paymentBookingId) {
     return (
       <div className="glass-panel-elevated overflow-hidden rounded-3xl p-6 shadow-2xl sm:p-8">
         <h2 className="text-xl font-bold tracking-tight text-[var(--color-mist)]">{copy.paymentHeading}</h2>
         <p className="mt-2 text-[15px] text-[var(--color-slate)]">
-          {fillCopy(copy.paymentBody, { amount: formatUsd(paymentIntentAmount) })}
+          {fillCopy(copy.paymentBody, { amount: formatUsd(amountDue) })}
         </p>
         <div className="mt-6">
-          <DepositPaymentForm
-            clientSecret={clientSecret}
-            amount={paymentIntentAmount}
+          <PayPalPaymentForm
+            createOrder={() => createDepositOrder(paymentBookingId)}
             onSuccess={() => setConfirmedId(paymentBookingId)}
           />
         </div>

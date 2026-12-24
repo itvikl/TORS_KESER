@@ -1,15 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import DepositPaymentForm from "@/components/marketing/DepositPaymentForm";
+import PayPalPaymentForm from "@/components/marketing/PayPalPaymentForm";
+import { createBalanceOrder } from "@/lib/actions/payments";
 
-/** Client wrapper around the embedded Stripe Elements form for a balance top-up on /pay/[bookingId]. */
+/** Client wrapper around the embedded PayPal buttons for a balance top-up on /pay/[bookingId]. */
 export default function PayBalanceButton({
-  clientSecret,
-  amount,
+  bookingId,
+  token,
 }: {
-  clientSecret: string;
-  amount: number;
+  bookingId: string;
+  token: string;
 }) {
   const [paid, setPaid] = useState(false);
 
@@ -23,7 +24,10 @@ export default function PayBalanceButton({
 
   return (
     <div className="text-left">
-      <DepositPaymentForm clientSecret={clientSecret} amount={amount} onSuccess={() => setPaid(true)} />
+      <PayPalPaymentForm
+        createOrder={() => createBalanceOrder(bookingId, token)}
+        onSuccess={() => setPaid(true)}
+      />
     </div>
   );
 }

@@ -34,6 +34,7 @@ const NAV_SECTIONS: {
       { label: "Team", href: "/admin/staff/team" },
       { label: "Admin accounts", href: "/admin/staff/accounts" },
       { label: "Settings", href: "/admin/settings" },
+      { label: "PayPal", href: "/admin/settings/paypal" },
       { label: "My account", href: "/admin/account" },
     ],
   },

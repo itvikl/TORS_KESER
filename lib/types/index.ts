@@ -244,8 +244,9 @@ export interface Booking {
   /** Random token gating /pay/[bookingId] — generated at creation, not a login/session credential. */
   paymentLinkToken: string;
   contactPreference: ContactPreference;
-  paymentProvider?: "stripe";
-  paymentIntentId?: string;
+  paymentProvider?: "paypal";
+  /** Latest PayPal order created for this booking — may never have been paid. */
+  paypalOrderId?: string;
   contactName: string;
   contactEmail: string;
   contactPhone?: string;

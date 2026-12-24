@@ -169,7 +169,7 @@ When you register for a tour, we collect:
 
 When you contact us through the Website (contact form, custom tour request, or tour inquiry), we collect the details you submit, such as your name, email address, phone number, country, message, destination of interest, group size, and preferred travel dates.
 
-Payment information. Card payments are entered into a secure payment form provided by Stripe, Inc. ("Stripe"). Your card number goes directly to Stripe and is not stored on our servers. We keep a record of each payment, including the amount, date, status, and a Stripe reference number.
+Payment information. Online payments are processed by PayPal, Inc. ("PayPal"). You pay by signing in to PayPal or by entering a card in a secure form provided by PayPal. Your card number goes directly to PayPal and is not stored on our servers. We keep a record of each payment, including the amount, date, status, and a PayPal reference number.
 
 Information collected automatically. We use Google Analytics to understand how the Website is used. It may collect your IP address, device and browser type, approximate location, the pages you view, and how you arrived at the Website. Our hosting provider may also keep server logs that record technical details of each request for security and operation of the Website.
 
@@ -196,7 +196,7 @@ Some information you provide is sensitive, including passport details, dates of 
 
 We do not sell personal information. We share it only as follows:
 - Travel suppliers. To provide your tour we share information with airlines, hotels, cruise lines, ground operators, guides, and similar suppliers, such as traveler names, passport details, dates of birth, rooming, and dietary needs. Those suppliers handle information under their own policies and local law.
-- Service providers. We use companies that process information on our behalf, including Google (Firebase and Google Cloud services for our database, file storage, hosting, and staff sign-in), Stripe (payment processing), Resend (email delivery), and Google Analytics (website analytics). They may use the information only to provide their services to us.
+- Service providers. We use companies that process information on our behalf, including Google (Firebase and Google Cloud services for our database, file storage, hosting, and staff sign-in), PayPal (payment processing), Resend (email delivery), and Google Analytics (website analytics). They may use the information only to provide their services to us.
 - Authorities and legal reasons. We may disclose information to government and border authorities when required for travel, and when required by law, legal process, or to protect the rights, safety, or property of travelers, Kesher, or others.
 - Business changes. If Kesher is involved in a merger, reorganization, or sale of its business, personal information may be transferred as part of that transaction.
 

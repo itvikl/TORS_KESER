@@ -19,7 +19,7 @@ function generatePaymentLinkToken(): string {
 /**
  * How createBookingCore should decide the booking's initial status and how
  * much the customer is being charged right now:
- * - "public": no Stripe leg has run yet — status is always pending_payment,
+ * - "public": no payment has run yet — status is always pending_payment,
  *   and `requestedAmount` (from the payment slider) is validated against the
  *   departure's bookingAssurance + [depositAmount, grandTotal] range, never
  *   trusted outright (PRD FR-13) — an out-of-range amount is rejected, not
@@ -93,7 +93,7 @@ async function createBookingCore(
   let initialPaymentAmount: number;
 
   if (resolution.mode === "public") {
-    // No Stripe leg has run at this point regardless of assurance — the
+    // No payment has run at this point regardless of assurance — the
     // webhook is the only thing allowed to mark a payment as received.
     status = "pending_payment";
     if (departurePreview.bookingAssurance === "guaranteed") {
@@ -203,8 +203,8 @@ async function createBookingCore(
  * customer account system exists yet). No payment happens here: every
  * booking is written as `pending_payment` regardless of the customer's
  * chosen contactPreference (callback vs. pay online). For pay_online, the
- * caller (BookingForm) follows this up with createDepositPaymentIntent and
- * a Stripe Elements card form; the booking only moves out of
+ * caller (BookingForm) follows this up with createDepositOrder and
+ * the PayPal buttons; the booking only moves out of
  * `pending_payment` once the webhook confirms the charge (PRD FR-17). For
  * callback, staff follow up from /admin/bookings.
  */
@@ -213,7 +213,7 @@ export async function createBooking(input: unknown): Promise<CreateBookingResult
   if (!parsed.success) {
     return { ok: false, errors: zodIssuesToFieldErrors(parsed.error.issues) };
   }
-  // Card payment is switched off (lib/onlinePayments.ts) — staff call every customer back.
+  // Online payment is switched off (lib/onlinePayments.ts) — staff call every customer back.
   if (!ONLINE_PAYMENTS_ENABLED) parsed.data.contactPreference = "callback";
 
   const core = await createBookingCore(parsed.data, {
@@ -232,7 +232,7 @@ export async function createBooking(input: unknown): Promise<CreateBookingResult
 /**
  * Admin-only counterpart of createBooking, for registrations staff enter on
  * a customer's behalf (e.g. a phone booking) — same capacity/price
- * enforcement, but skips Stripe entirely and lets staff pick the initial
+ * enforcement, but skips PayPal entirely and lets staff pick the initial
  * status since payment may already have happened off-platform.
  */
 export async function createManualBooking(input: unknown): Promise<CreateManualBookingResult> {

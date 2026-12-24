@@ -87,7 +87,7 @@ export type PublicBookingInput = z.infer<typeof PublicBookingInputSchema>;
 /**
  * Same shape as BookingInputSchema plus an admin-chosen initial status —
  * used by createManualBooking (e.g. a phone registration) where there's no
- * Stripe leg to determine status, so staff set it directly.
+ * PayPal payment to determine status, so staff set it directly.
  */
 export const ManualBookingInputSchema = BookingInputSchema.extend({
   status: z.enum(["pending_payment", "partial_paid", "paid_in_full"], {

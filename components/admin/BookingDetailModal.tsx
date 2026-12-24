@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getBookingTravelers } from "@/lib/actions/bookings";
-import { createAdminPaymentIntent } from "@/lib/actions/payments";
-import DepositPaymentForm from "@/components/marketing/DepositPaymentForm";
+import { createAdminOrder } from "@/lib/actions/payments";
+import PayPalPaymentForm from "@/components/marketing/PayPalPaymentForm";
 import { formatUsd } from "@/lib/pricing";
 import { useToast } from "@/components/admin/feedback/AdminFeedbackProvider";
 import type { AdminBookingRow } from "@/lib/data/admin/bookings";
@@ -250,36 +250,38 @@ export default function BookingDetailModal({
   );
 }
 
-/** Lets staff key in the customer's card (e.g. after a callback request). Card data goes straight to Stripe Elements — never touches our server. */
+/** To the cent, unlike formatUsd — staff must see exactly what the card is charged. */
+const formatCharge = (amount: number) =>
+  amount.toLocaleString("en-US", { style: "currency", currency: "USD" });
+
+/** Lets staff key in the customer's card (e.g. after a callback request). Card data goes straight into PayPal's own form — never touches our server. */
 function AdminChargeCard({ booking }: { booking: Booking }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [amountInput, setAmountInput] = useState(String(booking.balanceAmount));
-  const [session, setSession] = useState<{ clientSecret: string; amount: number } | null>(null);
+  const [chargeAmount, setChargeAmount] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [starting, setStarting] = useState(false);
   const [done, setDone] = useState(false);
   const toast = useToast();
 
-  async function start() {
-    setStarting(true);
-    setError(null);
-    const result = await createAdminPaymentIntent(booking.bookingId, Number(amountInput));
-    setStarting(false);
-    if (result.ok) setSession({ clientSecret: result.clientSecret, amount: result.amount });
-    else {
-      setError(result.error);
-      toast.error({ title: "Couldn't start the charge", description: result.error });
+  /** The server checks the amount again when the PayPal order is created. */
+  function start() {
+    const amount = Number(amountInput);
+    if (!Number.isFinite(amount) || amount < 1 || amount > booking.balanceAmount) {
+      setError(`Enter an amount between $1 and ${formatUsd(booking.balanceAmount)}.`);
+      return;
     }
+    setError(null);
+    setChargeAmount(amount);
   }
 
   function handleSuccess() {
     toast.success({
       title: "Payment submitted",
-      description: `${formatUsd(session?.amount ?? 0)} charged to ${booking.contactName}'s card. The booking will update in a moment.`,
+      description: `${formatCharge(chargeAmount ?? 0)} charged to ${booking.contactName}'s card. The booking will update in a moment.`,
     });
     setDone(true);
-    setSession(null);
+    setChargeAmount(null);
     // The webhook records the payment asynchronously — give it a moment, then refresh the figures.
     setTimeout(() => router.refresh(), 2500);
   }
@@ -304,20 +306,19 @@ function AdminChargeCard({ booking }: { booking: Booking }) {
         >
           Enter card details &amp; pay for customer
         </button>
-      ) : session ? (
+      ) : chargeAmount !== null ? (
         <div className="space-y-3">
           <p className="text-xs text-ink-muted">
-            Charging {formatUsd(session.amount)} to {booking.contactName}&apos;s card.
+            Charging {formatCharge(chargeAmount)} to {booking.contactName}&apos;s card.
           </p>
-          <DepositPaymentForm
-            clientSecret={session.clientSecret}
-            amount={session.amount}
+          <PayPalPaymentForm
+            createOrder={() => createAdminOrder(booking.bookingId, chargeAmount)}
             onSuccess={handleSuccess}
-            forceLight
+            cardOnly
           />
           <button
             type="button"
-            onClick={() => setSession(null)}
+            onClick={() => setChargeAmount(null)}
             className="text-xs font-semibold text-ink-muted hover:underline"
           >
             ← Change amount
@@ -340,11 +341,10 @@ function AdminChargeCard({ booking }: { booking: Booking }) {
           {error && <p className="text-sm text-terracotta-dark">{error}</p>}
           <button
             type="button"
-            disabled={starting}
             onClick={start}
-            className="rounded-lg bg-navy px-4 py-2 text-sm font-semibold text-white transition hover:brightness-110 disabled:opacity-60"
+            className="rounded-lg bg-navy px-4 py-2 text-sm font-semibold text-white transition hover:brightness-110"
           >
-            {starting ? "Starting…" : "Continue to card details"}
+            Continue to card details
           </button>
         </div>
       )}

@@ -12,7 +12,7 @@ export interface PublicBookingSummary {
 /**
  * Minimal, non-PII slice of a booking for the post-checkout success page —
  * deliberately does NOT return contact info or traveler records, since this
- * page is reachable by anyone who has the URL Stripe redirected them to.
+ * page is reachable by anyone who has the URL.
  */
 export async function getBookingSummary(bookingId: string): Promise<PublicBookingSummary | null> {
   const snap = await adminDb().collection("bookings").doc(bookingId).get();

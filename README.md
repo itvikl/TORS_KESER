@@ -6,7 +6,7 @@ Rebuild of [keshertours.com](https://keshertours.com) — a kosher tour operator
 
 - **Next.js 16** (App Router) + TypeScript + Tailwind CSS v4
 - **Firebase** — Firestore (data), Auth (customers/staff), Storage (media)
-- **Stripe** — deposit/balance payments (webhook-confirmed; see `lib/stripe/`)
+- **PayPal** — deposit/balance payments (webhook-confirmed; see `lib/paypal/` and `docs/paypal-account-setup.md`)
 
 ## Getting Started
 
@@ -25,7 +25,7 @@ Copy `.env.local.example` to `.env.local` and fill in real values:
 cp .env.local.example .env.local
 ```
 
-Firebase and Stripe credentials are required for anything beyond the public marketing pages (auth, booking, admin). Until those are configured, tour/departure data is served from the seed file at `lib/data/tours.ts` rather than Firestore.
+Firebase and PayPal credentials are required for anything beyond the public marketing pages (auth, booking, admin). Until those are configured, tour/departure data is served from the seed file at `lib/data/tours.ts` rather than Firestore.
 
 ## Project structure
 
@@ -43,7 +43,7 @@ components/
 lib/
   types/           shared TypeScript types mirroring the Firestore data model
   firebase/        client SDK (browser-safe) vs admin SDK (server-only)
-  stripe/          same client/server split
+  paypal/          PayPal REST client (server-only)
   data/             temporary in-memory seed data standing in for Firestore
   cancellationPolicy.ts   cancellation-policy display calculator
   pricing.ts        room-configuration price calculator (double/single/triple)
@@ -51,6 +51,6 @@ lib/
 
 ## Current status
 
-The public marketing pages render with real content seeded from the existing site. Booking/payment, the customer account area, and the admin back-office are not yet implemented — they're specified but depend on a connected Firebase project and Stripe account.
+The public marketing pages render with real content seeded from the existing site. Booking/payment, the customer account area, and the admin back-office are not yet implemented — they're specified but depend on a connected Firebase project and PayPal account.
 
 **Explicitly out of scope for now:** refund processing. Cancellation policy text is shown to customers before payment, but no refund calculation or execution is wired up (see the PRD for details).

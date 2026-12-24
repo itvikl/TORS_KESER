@@ -246,7 +246,7 @@ export default function BookingManualForm({
               <option value="pay_online">Pay online</option>
             </select>
           </Field>
-          <Field label="Status" hint="No Stripe step here — set what actually happened.">
+          <Field label="Status" hint="No PayPal step here — set what actually happened.">
             <select
               value={status}
               onChange={(e) => setStatus(e.target.value as BookingStatus)}
