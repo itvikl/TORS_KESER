@@ -15,7 +15,12 @@ import {
   type User,
 } from "firebase/auth";
 import { auth } from "@/lib/firebase/client";
-import { EMAIL_CODE_INVALID, EMAIL_CODE_SENT, EMAIL_CODE_UNDELIVERABLE } from "@/lib/auth/mfa";
+import {
+  EMAIL_CODE_INVALID,
+  EMAIL_CODE_SENT,
+  EMAIL_CODE_UNDELIVERABLE,
+  TRUSTED_DEVICE_DAYS,
+} from "@/lib/auth/mfa";
 import { requestAdminPasswordReset } from "@/lib/actions/adminAccount";
 
 const inputClass =
@@ -38,12 +43,12 @@ type Step =
   | { kind: "email"; user: User; sentTo: string }
   | { kind: "enroll"; user: User; secret: TotpSecret; qrDataUrl: string };
 
-async function createSession(user: User, emailCode?: string): Promise<Response> {
+async function createSession(user: User, emailCode?: string, rememberDevice = false): Promise<Response> {
   const idToken = await user.getIdToken();
   return fetch("/api/auth/session", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ idToken, emailCode }),
+    body: JSON.stringify({ idToken, emailCode, rememberDevice }),
   });
 }
 
@@ -53,13 +58,14 @@ export default function LoginForm({ initialNotice = null }: { initialNotice?: st
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
+  const [rememberDevice, setRememberDevice] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(initialNotice);
   const [submitting, setSubmitting] = useState(false);
 
   /** Throws on anything but success or a pending emailed code, after signing the Firebase user out. */
   async function finishSignIn(user: User, emailCode?: string) {
-    const response = await createSession(user, emailCode);
+    const response = await createSession(user, emailCode, rememberDevice);
     if (response.ok) {
       router.push("/admin");
       router.refresh();
@@ -284,6 +290,18 @@ export default function LoginForm({ initialNotice = null }: { initialNotice?: st
           minutes.
         </p>
         {codeInput}
+        <label className="flex items-start gap-2 text-sm text-ink">
+          <input
+            type="checkbox"
+            checked={rememberDevice}
+            onChange={(e) => setRememberDevice(e.target.checked)}
+            className="mt-0.5"
+          />
+          <span>
+            Don&apos;t ask for a code on this device for {TRUSTED_DEVICE_DAYS} days
+            <span className="block text-xs text-ink-muted">Untick this on a shared computer.</span>
+          </span>
+        </label>
         {errorBlock}
         <button type="submit" disabled={submitting || code.length !== 6} className={buttonClass}>
           {submitting ? "Verifying…" : "Verify"}

@@ -387,7 +387,7 @@ function TwoFactorCard({
   const explanation = hasAuthenticator
     ? `You enter a code from your authenticator app at every sign-in${addedOn ? ` (set up ${addedOn})` : ""}.`
     : twoFactorRequired
-      ? "Two-factor sign-in is required for every admin. Without an authenticator app, you get a code by email at each sign-in — an app is faster and works offline."
+      ? "Two-factor sign-in is required for every admin. Without an authenticator app, you get a code by email when you sign in — you can skip it for 30 days on a device you choose to remember."
       : "Your account is protected by your password only. Add an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password…) for a code at every sign-in.";
 
   return (

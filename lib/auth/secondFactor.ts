@@ -1,5 +1,5 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
-import { hasSecondFactor, isAdmin2faRequired } from "@/lib/auth/mfa";
+import { hasSecondFactor, isAdmin2faRequired, TRUSTED_DEVICE_DAYS } from "@/lib/auth/mfa";
 
 /**
  * Server-side "did this session pass a second factor?" check, shared by
@@ -41,6 +41,46 @@ export function verifyEmailMfaToken(token: string | undefined, uid: string, auth
   const expected = Buffer.from(sign(`${tokenUid}.${tokenAuthTime}.${expires}`));
   const actual = Buffer.from(signature);
   return actual.length === expected.length && timingSafeEqual(actual, expected);
+}
+
+/**
+ * "Remember this device": a signed cookie saying an emailed code was entered
+ * in this browser, so the next sign-ins there need only the password. It is
+ * bound to one account and outlives sign-out. `tokensValidAfter` is Firebase's
+ * revocation time (a password change, role change or 2FA reset moves it), so
+ * any of those makes every remembered device ask for a code again.
+ */
+export const TRUSTED_DEVICE_COOKIE_NAME = "admin_trusted_device";
+
+function signTrustedDevice(payload: string): Buffer {
+  return createHmac("sha256", signingKey()).update(`trusted-device\0${payload}`).digest();
+}
+
+export function createTrustedDeviceToken(uid: string): string {
+  const payload = `${uid}.${Math.floor(Date.now() / 1000)}`;
+  return `${payload}.${signTrustedDevice(payload).toString("base64url")}`;
+}
+
+export function verifyTrustedDeviceToken(
+  token: string | undefined,
+  uid: string,
+  tokensValidAfter: string | undefined
+): boolean {
+  const parts = token?.split(".") ?? [];
+  if (parts.length !== 3) return false;
+  const [tokenUid, issuedAtText, signature] = parts;
+
+  const expected = signTrustedDevice(`${tokenUid}.${issuedAtText}`);
+  const actual = Buffer.from(signature, "base64url");
+  if (actual.length !== expected.length || !timingSafeEqual(actual, expected)) return false;
+
+  const issuedAt = Number(issuedAtText);
+  const revokedAt = tokensValidAfter ? Date.parse(tokensValidAfter) / 1000 : 0;
+  return (
+    tokenUid === uid &&
+    issuedAt >= revokedAt &&
+    Date.now() / 1000 < issuedAt + TRUSTED_DEVICE_DAYS * 24 * 60 * 60
+  );
 }
 
 type DecodedSession = { uid: string; auth_time: number; firebase?: { sign_in_second_factor?: string } };

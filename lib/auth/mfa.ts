@@ -17,6 +17,9 @@ export function hasSecondFactor(decoded: { firebase?: { sign_in_second_factor?: 
   return Boolean(decoded.firebase?.sign_in_second_factor);
 }
 
+/** How long "Remember this device" skips the emailed code. The password is still needed at each sign-in. */
+export const TRUSTED_DEVICE_DAYS = 30;
+
 /** POST /api/auth/session answers (403) — a code was emailed; resubmit with `emailCode`. */
 export const EMAIL_CODE_SENT = "email_code_sent";
 /** POST /api/auth/session answers (401) — the emailed code was wrong or expired. */

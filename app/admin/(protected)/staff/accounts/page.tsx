@@ -40,7 +40,7 @@ export default async function AdminAccountsPage() {
           Two-factor authentication is{" "}
           <strong className="text-ink">{required ? "required" : "optional"}</strong> for every account
           {required
-            ? " — accounts with an authenticator app enter its code; everyone else gets a code by email at each sign-in."
+            ? " — accounts with an authenticator app enter its code; everyone else gets a code by email, and can skip it for 30 days on a device they choose to remember."
             : " — accounts that set up an authenticator app enter its code at every sign-in."}
         </p>
       </div>

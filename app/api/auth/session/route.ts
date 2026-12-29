@@ -3,8 +3,10 @@ import { adminAuth } from "@/lib/firebase/admin";
 import {
   clearSessionCookie,
   createSessionCookie,
+  isTrustedDevice,
   setEmailMfaCookie,
   setSessionCookie,
+  setTrustedDeviceCookie,
 } from "@/lib/auth/session";
 import { ADMIN_ROLES } from "@/lib/auth/constants";
 import {
@@ -26,7 +28,8 @@ const MAX_SIGN_IN_AGE_SECONDS = 10 * 60;
  * Exchanges a fresh Firebase ID token (from the client SDK sign-in) for an
  * httpOnly session cookie. When 2FA is required and the sign-in didn't use an
  * authenticator app, the first call emails a code (EMAIL_CODE_SENT) and the
- * client calls again with `emailCode`.
+ * client calls again with `emailCode` — and `rememberDevice` to skip the code
+ * on this browser for the next TRUSTED_DEVICE_DAYS.
  */
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
@@ -52,7 +55,7 @@ export async function POST(request: Request) {
   }
 
   const needsEmailCode = isAdmin2faRequired() && !hasSecondFactor(decoded);
-  if (needsEmailCode) {
+  if (needsEmailCode && !(await isTrustedDevice(decoded.uid))) {
     if (!decoded.email) {
       return NextResponse.json({ error: EMAIL_CODE_UNDELIVERABLE }, { status: 502 });
     }
@@ -68,6 +71,7 @@ export async function POST(request: Request) {
     if (!(await verifyAdminEmailCode(decoded.uid, decoded.auth_time, emailCode))) {
       return NextResponse.json({ error: EMAIL_CODE_INVALID }, { status: 401 });
     }
+    if (body.rememberDevice === true) await setTrustedDeviceCookie(decoded.uid);
   }
 
   const sessionCookie = await createSessionCookie(idToken);
